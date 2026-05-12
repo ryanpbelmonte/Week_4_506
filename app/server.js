@@ -25,6 +25,7 @@ app.use(express.static(path.join(__dirname, 'static')));
 let currentDraft = '';
 let publishedDraft = '';
 let savesInFlight = 0;
+let operationQueue = Promise.resolve();
 
 // SAVE_COMMIT_DELAY_MS controls how long a /draft request takes to commit.
 // In production this would represent database write latency, network latency,
@@ -39,6 +40,18 @@ const INSTRUMENT =
 
 function isoNow() {
   return new Date().toISOString();
+}
+
+function delay(ms) {
+  return new Promise((resolve) => {
+    setTimeout(resolve, ms);
+  });
+}
+
+function enqueueOperation(operation) {
+  const run = operationQueue.then(operation, operation);
+  operationQueue = run.catch(() => {});
+  return run;
 }
 
 function harnessPhaseFrom(req) {
@@ -56,12 +69,12 @@ function logHarnessPhase(req) {
 }
 
 function stateSnapshot() {
-  return { currentDraft, publishedDraft };
+  return { currentDraft, publishedDraft, savesInFlight };
 }
 
 /**
  * Structured observability for Step 1 / trace.txt.
- * @param {'ENTRY'|'EXIT'|'COMMIT_BEFORE'|'COMMIT_AFTER'|'SCHEDULED'} event
+ * @param {'QUEUED'|'ENTRY'|'EXIT'|'COMMIT_BEFORE'|'COMMIT_AFTER'|'SCHEDULED'} event
  * @param {{ method: string, path: string, phase?: string }} route
  * @param {Record<string, unknown>} [extra] payload, requestTag, etc.
  */
@@ -90,7 +103,7 @@ function routeCtx(req) {
 //
 // Note the artificial delay: the draft is not committed to currentDraft
 // until SAVE_COMMIT_DELAY_MS milliseconds after the request arrives.
-app.post('/draft', (req, res) => {
+app.post('/draft', async (req, res) => {
   logHarnessPhase(req);
   const ctx = routeCtx(req);
   instrument('ENTRY', ctx, { body: req.body });
@@ -103,32 +116,42 @@ app.post('/draft', (req, res) => {
 
   const requestTag = `draft-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
   savesInFlight += 1;
-  instrument('SCHEDULED', ctx, {
+  instrument('QUEUED', ctx, {
     requestTag,
     payload: { content },
     commitAfterMs: SAVE_COMMIT_DELAY_MS,
     savesInFlight,
-    note: 'currentDraft will not update until COMMIT_AFTER fires',
+    note: 'save operation queued; publish requests behind it will wait before reading currentDraft',
   });
 
-  // Simulate write latency.
-  setTimeout(() => {
-    const innerRoute = { ...ctx, phase: ctx.phase };
-    instrument('COMMIT_BEFORE', innerRoute, {
+  await enqueueOperation(async () => {
+    instrument('SCHEDULED', ctx, {
       requestTag,
       payload: { content },
-      note: 'timeout fired; about to assign currentDraft = payload',
+      commitAfterMs: SAVE_COMMIT_DELAY_MS,
+      savesInFlight,
+      note: 'queue turn started; currentDraft will update after simulated commit delay',
+    });
+
+    // Simulate write latency while publish requests wait behind this queued save.
+    await delay(SAVE_COMMIT_DELAY_MS);
+
+    instrument('COMMIT_BEFORE', ctx, {
+      requestTag,
+      payload: { content },
+      note: 'delay finished; about to assign currentDraft = payload',
     });
     currentDraft = content;
     savesInFlight -= 1;
-    instrument('COMMIT_AFTER', innerRoute, {
+    instrument('COMMIT_AFTER', ctx, {
       requestTag,
       payload: { content },
       savesInFlight,
       response: { ok: true, saved: content },
     });
-    res.json({ ok: true, saved: content });
-  }, SAVE_COMMIT_DELAY_MS);
+  });
+
+  res.json({ ok: true, saved: content });
 });
 
 // POST /publish — mark the most recent saved draft as live.
@@ -136,25 +159,38 @@ app.post('/draft', (req, res) => {
 // THE BUG: this reads currentDraft *immediately*. If a /draft request is
 // in flight (its timeout hasn't fired), publishedDraft will be set to the
 // older saved value, not the in-flight one.
-app.post('/publish', (req, res) => {
+app.post('/publish', async (req, res) => {
   logHarnessPhase(req);
   const ctx = routeCtx(req);
-  const readValue = currentDraft;
-  instrument('ENTRY', ctx, {
-    readValue,
+
+  instrument('QUEUED', ctx, {
     savesInFlight,
     note: savesInFlight > 0
-      ? `STALE READ LIKELY: reading currentDraft="${readValue}" while ${savesInFlight} save(s) in flight`
-      : 'no saves in flight; read is consistent',
+      ? `publish queued behind ${savesInFlight} pending save(s) before reading currentDraft`
+      : 'publish queued with no pending saves',
   });
 
-  publishedDraft = readValue;
+  const published = await enqueueOperation(async () => {
+    const readValue = currentDraft;
+    instrument('ENTRY', ctx, {
+      readValue,
+      savesInFlight,
+      note: savesInFlight > 0
+        ? `still has ${savesInFlight} pending save(s) at publish turn`
+        : `safe read: currentDraft="${readValue}" after earlier save operations completed`,
+    });
 
-  instrument('EXIT', ctx, {
-    publishedDraft,
-    response: { ok: true, published: publishedDraft },
+    publishedDraft = readValue;
+
+    instrument('EXIT', ctx, {
+      publishedDraft,
+      response: { ok: true, published: publishedDraft },
+    });
+
+    return publishedDraft;
   });
-  res.json({ ok: true, published: publishedDraft });
+
+  res.json({ ok: true, published });
 });
 
 // GET /published — return the currently published draft.
@@ -178,13 +214,17 @@ app.get('/current', (req, res) => {
 });
 
 // Reset endpoint for tests.
-app.post('/reset', (req, res) => {
+app.post('/reset', async (req, res) => {
   logHarnessPhase(req);
   const ctx = routeCtx(req);
-  instrument('ENTRY', ctx, { note: 'clearing both stores' });
-  currentDraft = '';
-  publishedDraft = '';
-  instrument('EXIT', ctx, { note: 'stores cleared' });
+  instrument('QUEUED', ctx, { note: 'reset queued after any pending operations' });
+  await enqueueOperation(async () => {
+    instrument('ENTRY', ctx, { note: 'clearing both stores' });
+    currentDraft = '';
+    publishedDraft = '';
+    savesInFlight = 0;
+    instrument('EXIT', ctx, { savesInFlight, note: 'stores cleared' });
+  });
   res.json({ ok: true });
 });
 
