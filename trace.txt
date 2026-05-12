@@ -1,0 +1,275 @@
+
+> week4-debug-assignment@1.0.0 harness
+> node harness/run-race-scenario.js
+
+[2026-05-12T02:55:49.069Z] [HARNESS BANNER] === week4 save/publish race harness === {"scenarioId":"race-then-control","node":"v20.20.2","SAVE_COMMIT_DELAY_MS":"300","HARNESS_RACE_RUNS":5,"note":"X-Harness-Phase header on each request correlates with [SERVER] lines when instrumentation is enabled"}
+[2026-05-12T02:55:49.071Z] [HARNESS SETUP] Effective SAVE_COMMIT_DELAY_MS=300
+[2026-05-12T02:55:49.071Z] [HARNESS SECTION] === determinism block: 5 identical race runs (reset each time) ===
+[2026-05-12T02:55:49.071Z] [HARNESS SECTION] --- race scenario run 1/5 ---
+[2026-05-12T02:55:49.088Z] [SERVER] POST /reset x-harness-phase=reset
+[2026-05-12T02:55:49.088Z] [SERVER INSTRUMENT] POST /reset {"event":"ENTRY","currentDraft":"","publishedDraft":"","xHarnessPhase":"reset","note":"clearing both stores"}
+[2026-05-12T02:55:49.088Z] [SERVER INSTRUMENT] POST /reset {"event":"EXIT","currentDraft":"","publishedDraft":"","xHarnessPhase":"reset","note":"stores cleared"}
+[2026-05-12T02:55:49.097Z] [HARNESS STEP] POST /reset complete — server state cleared
+[2026-05-12T02:55:49.104Z] [SERVER] GET /current x-harness-phase=state:after reset:current
+[2026-05-12T02:55:49.104Z] [SERVER INSTRUMENT] GET /current {"event":"ENTRY","currentDraft":"","publishedDraft":"","xHarnessPhase":"state:after reset:current","observer":"read currentDraft only"}
+[2026-05-12T02:55:49.104Z] [SERVER INSTRUMENT] GET /current {"event":"EXIT","currentDraft":"","publishedDraft":"","xHarnessPhase":"state:after reset:current","response":{"current":""}}
+[2026-05-12T02:55:49.106Z] [SERVER] GET /published x-harness-phase=state:after reset:published
+[2026-05-12T02:55:49.106Z] [SERVER INSTRUMENT] GET /published {"event":"ENTRY","currentDraft":"","publishedDraft":"","xHarnessPhase":"state:after reset:published","observer":"read publishedDraft only"}
+[2026-05-12T02:55:49.106Z] [SERVER INSTRUMENT] GET /published {"event":"EXIT","currentDraft":"","publishedDraft":"","xHarnessPhase":"state:after reset:published","response":{"published":""}}
+[2026-05-12T02:55:49.109Z] [HARNESS STATE] after reset {"GET_current":"","GET_published":""}
+[2026-05-12T02:55:49.120Z] [SERVER] POST /draft x-harness-phase=draft-a
+[2026-05-12T02:55:49.120Z] [SERVER INSTRUMENT] POST /draft {"event":"ENTRY","currentDraft":"","publishedDraft":"","xHarnessPhase":"draft-a","body":{"content":"draft A"}}
+[2026-05-12T02:55:49.120Z] [SERVER INSTRUMENT] POST /draft {"event":"SCHEDULED","currentDraft":"","publishedDraft":"","xHarnessPhase":"draft-a","requestTag":"draft-1778554549120-lgxdog","payload":{"content":"draft A"},"commitAfterMs":300,"savesInFlight":1,"note":"currentDraft will not update until COMMIT_AFTER fires"}
+[2026-05-12T02:55:49.421Z] [SERVER INSTRUMENT] POST /draft {"event":"COMMIT_BEFORE","currentDraft":"","publishedDraft":"","xHarnessPhase":"draft-a","requestTag":"draft-1778554549120-lgxdog","payload":{"content":"draft A"},"note":"timeout fired; about to assign currentDraft = payload"}
+[2026-05-12T02:55:49.422Z] [SERVER INSTRUMENT] POST /draft {"event":"COMMIT_AFTER","currentDraft":"draft A","publishedDraft":"","xHarnessPhase":"draft-a","requestTag":"draft-1778554549120-lgxdog","payload":{"content":"draft A"},"savesInFlight":0,"response":{"ok":true,"saved":"draft A"}}
+[2026-05-12T02:55:49.424Z] [HARNESS STEP] POST /draft "draft A" awaited — save A fully committed
+[2026-05-12T02:55:49.428Z] [SERVER] GET /current x-harness-phase=state:after draft A:current
+[2026-05-12T02:55:49.428Z] [SERVER INSTRUMENT] GET /current {"event":"ENTRY","currentDraft":"draft A","publishedDraft":"","xHarnessPhase":"state:after draft A:current","observer":"read currentDraft only"}
+[2026-05-12T02:55:49.429Z] [SERVER INSTRUMENT] GET /current {"event":"EXIT","currentDraft":"draft A","publishedDraft":"","xHarnessPhase":"state:after draft A:current","response":{"current":"draft A"}}
+[2026-05-12T02:55:49.430Z] [SERVER] GET /published x-harness-phase=state:after draft A:published
+[2026-05-12T02:55:49.430Z] [SERVER INSTRUMENT] GET /published {"event":"ENTRY","currentDraft":"draft A","publishedDraft":"","xHarnessPhase":"state:after draft A:published","observer":"read publishedDraft only"}
+[2026-05-12T02:55:49.430Z] [SERVER INSTRUMENT] GET /published {"event":"EXIT","currentDraft":"draft A","publishedDraft":"","xHarnessPhase":"state:after draft A:published","response":{"published":""}}
+[2026-05-12T02:55:49.433Z] [HARNESS STATE] after draft A {"GET_current":"draft A","GET_published":""}
+[2026-05-12T02:55:49.433Z] [HARNESS RACE] Overlapping phase: dispatch save B, then publish immediately (publish may run before B commits)
+[2026-05-12T02:55:49.434Z] [HARNESS RACE] POST /draft "draft B" dispatched — in flight until commit delay
+[2026-05-12T02:55:49.434Z] [HARNESS RACE] POST /publish dispatched right after save B (no wait for B)
+[2026-05-12T02:55:49.438Z] [SERVER] POST /draft x-harness-phase=draft-b-inflight
+[2026-05-12T02:55:49.438Z] [SERVER INSTRUMENT] POST /draft {"event":"ENTRY","currentDraft":"draft A","publishedDraft":"","xHarnessPhase":"draft-b-inflight","body":{"content":"draft B"}}
+[2026-05-12T02:55:49.438Z] [SERVER INSTRUMENT] POST /draft {"event":"SCHEDULED","currentDraft":"draft A","publishedDraft":"","xHarnessPhase":"draft-b-inflight","requestTag":"draft-1778554549438-9n27n8","payload":{"content":"draft B"},"commitAfterMs":300,"savesInFlight":1,"note":"currentDraft will not update until COMMIT_AFTER fires"}
+[2026-05-12T02:55:49.439Z] [SERVER] POST /publish x-harness-phase=publish-overlap
+[2026-05-12T02:55:49.439Z] [SERVER INSTRUMENT] POST /publish {"event":"ENTRY","currentDraft":"draft A","publishedDraft":"","xHarnessPhase":"publish-overlap","readValue":"draft A","savesInFlight":1,"note":"STALE READ LIKELY: reading currentDraft=\"draft A\" while 1 save(s) in flight"}
+[2026-05-12T02:55:49.439Z] [SERVER INSTRUMENT] POST /publish {"event":"EXIT","currentDraft":"draft A","publishedDraft":"draft A","xHarnessPhase":"publish-overlap","response":{"ok":true,"published":"draft A"}}
+[2026-05-12T02:55:49.738Z] [SERVER INSTRUMENT] POST /draft {"event":"COMMIT_BEFORE","currentDraft":"draft A","publishedDraft":"draft A","xHarnessPhase":"draft-b-inflight","requestTag":"draft-1778554549438-9n27n8","payload":{"content":"draft B"},"note":"timeout fired; about to assign currentDraft = payload"}
+[2026-05-12T02:55:49.739Z] [SERVER INSTRUMENT] POST /draft {"event":"COMMIT_AFTER","currentDraft":"draft B","publishedDraft":"draft A","xHarnessPhase":"draft-b-inflight","requestTag":"draft-1778554549438-9n27n8","payload":{"content":"draft B"},"savesInFlight":0,"response":{"ok":true,"saved":"draft B"}}
+[2026-05-12T02:55:49.741Z] [HARNESS RESULT] save B + publish both finished in 308ms
+[2026-05-12T02:55:49.741Z] [HARNESS RESULT] ordering note {"explanation":"If overlapMs is roughly SAVE_COMMIT_DELAY_MS, publish likely ran inside save B commit window (race window).","overlapMs":308,"saveCommitDelayMs":"300"}
+[2026-05-12T02:55:49.741Z] [HARNESS RESULT] save B HTTP response {"status":200,"body":{"ok":true,"saved":"draft B"}}
+[2026-05-12T02:55:49.741Z] [HARNESS RESULT] publish HTTP response {"status":200,"body":{"ok":true,"published":"draft A"}}
+[2026-05-12T02:55:49.746Z] [SERVER] GET /current x-harness-phase=state:after overlap (committed draft vs published):current
+[2026-05-12T02:55:49.746Z] [SERVER INSTRUMENT] GET /current {"event":"ENTRY","currentDraft":"draft B","publishedDraft":"draft A","xHarnessPhase":"state:after overlap (committed draft vs published):current","observer":"read currentDraft only"}
+[2026-05-12T02:55:49.746Z] [SERVER INSTRUMENT] GET /current {"event":"EXIT","currentDraft":"draft B","publishedDraft":"draft A","xHarnessPhase":"state:after overlap (committed draft vs published):current","response":{"current":"draft B"}}
+[2026-05-12T02:55:49.747Z] [SERVER] GET /published x-harness-phase=state:after overlap (committed draft vs published):published
+[2026-05-12T02:55:49.747Z] [SERVER INSTRUMENT] GET /published {"event":"ENTRY","currentDraft":"draft B","publishedDraft":"draft A","xHarnessPhase":"state:after overlap (committed draft vs published):published","observer":"read publishedDraft only"}
+[2026-05-12T02:55:49.747Z] [SERVER INSTRUMENT] GET /published {"event":"EXIT","currentDraft":"draft B","publishedDraft":"draft A","xHarnessPhase":"state:after overlap (committed draft vs published):published","response":{"published":"draft A"}}
+[2026-05-12T02:55:49.750Z] [HARNESS STATE] after overlap (committed draft vs published) {"GET_current":"draft B","GET_published":"draft A"}
+[2026-05-12T02:55:49.750Z] [HARNESS OUTCOME] interpretation {"published":"draft A","brokenCodeTypical":"yes (stale draft A published while B was in flight)","looksFixed":"no"}
+[2026-05-12T02:55:49.750Z] [HARNESS SECTION] --- race scenario run 2/5 ---
+[2026-05-12T02:55:49.752Z] [SERVER] POST /reset x-harness-phase=reset
+[2026-05-12T02:55:49.752Z] [SERVER INSTRUMENT] POST /reset {"event":"ENTRY","currentDraft":"draft B","publishedDraft":"draft A","xHarnessPhase":"reset","note":"clearing both stores"}
+[2026-05-12T02:55:49.752Z] [SERVER INSTRUMENT] POST /reset {"event":"EXIT","currentDraft":"","publishedDraft":"","xHarnessPhase":"reset","note":"stores cleared"}
+[2026-05-12T02:55:49.753Z] [HARNESS STEP] POST /reset complete — server state cleared
+[2026-05-12T02:55:49.756Z] [SERVER] GET /current x-harness-phase=state:after reset:current
+[2026-05-12T02:55:49.757Z] [SERVER INSTRUMENT] GET /current {"event":"ENTRY","currentDraft":"","publishedDraft":"","xHarnessPhase":"state:after reset:current","observer":"read currentDraft only"}
+[2026-05-12T02:55:49.757Z] [SERVER INSTRUMENT] GET /current {"event":"EXIT","currentDraft":"","publishedDraft":"","xHarnessPhase":"state:after reset:current","response":{"current":""}}
+[2026-05-12T02:55:49.757Z] [SERVER] GET /published x-harness-phase=state:after reset:published
+[2026-05-12T02:55:49.757Z] [SERVER INSTRUMENT] GET /published {"event":"ENTRY","currentDraft":"","publishedDraft":"","xHarnessPhase":"state:after reset:published","observer":"read publishedDraft only"}
+[2026-05-12T02:55:49.757Z] [SERVER INSTRUMENT] GET /published {"event":"EXIT","currentDraft":"","publishedDraft":"","xHarnessPhase":"state:after reset:published","response":{"published":""}}
+[2026-05-12T02:55:49.759Z] [HARNESS STATE] after reset {"GET_current":"","GET_published":""}
+[2026-05-12T02:55:49.761Z] [SERVER] POST /draft x-harness-phase=draft-a
+[2026-05-12T02:55:49.762Z] [SERVER INSTRUMENT] POST /draft {"event":"ENTRY","currentDraft":"","publishedDraft":"","xHarnessPhase":"draft-a","body":{"content":"draft A"}}
+[2026-05-12T02:55:49.762Z] [SERVER INSTRUMENT] POST /draft {"event":"SCHEDULED","currentDraft":"","publishedDraft":"","xHarnessPhase":"draft-a","requestTag":"draft-1778554549762-bgqe7p","payload":{"content":"draft A"},"commitAfterMs":300,"savesInFlight":1,"note":"currentDraft will not update until COMMIT_AFTER fires"}
+[2026-05-12T02:55:50.061Z] [SERVER INSTRUMENT] POST /draft {"event":"COMMIT_BEFORE","currentDraft":"","publishedDraft":"","xHarnessPhase":"draft-a","requestTag":"draft-1778554549762-bgqe7p","payload":{"content":"draft A"},"note":"timeout fired; about to assign currentDraft = payload"}
+[2026-05-12T02:55:50.061Z] [SERVER INSTRUMENT] POST /draft {"event":"COMMIT_AFTER","currentDraft":"draft A","publishedDraft":"","xHarnessPhase":"draft-a","requestTag":"draft-1778554549762-bgqe7p","payload":{"content":"draft A"},"savesInFlight":0,"response":{"ok":true,"saved":"draft A"}}
+[2026-05-12T02:55:50.063Z] [HARNESS STEP] POST /draft "draft A" awaited — save A fully committed
+[2026-05-12T02:55:50.066Z] [SERVER] GET /current x-harness-phase=state:after draft A:current
+[2026-05-12T02:55:50.067Z] [SERVER INSTRUMENT] GET /current {"event":"ENTRY","currentDraft":"draft A","publishedDraft":"","xHarnessPhase":"state:after draft A:current","observer":"read currentDraft only"}
+[2026-05-12T02:55:50.067Z] [SERVER INSTRUMENT] GET /current {"event":"EXIT","currentDraft":"draft A","publishedDraft":"","xHarnessPhase":"state:after draft A:current","response":{"current":"draft A"}}
+[2026-05-12T02:55:50.068Z] [SERVER] GET /published x-harness-phase=state:after draft A:published
+[2026-05-12T02:55:50.068Z] [SERVER INSTRUMENT] GET /published {"event":"ENTRY","currentDraft":"draft A","publishedDraft":"","xHarnessPhase":"state:after draft A:published","observer":"read publishedDraft only"}
+[2026-05-12T02:55:50.068Z] [SERVER INSTRUMENT] GET /published {"event":"EXIT","currentDraft":"draft A","publishedDraft":"","xHarnessPhase":"state:after draft A:published","response":{"published":""}}
+[2026-05-12T02:55:50.070Z] [HARNESS STATE] after draft A {"GET_current":"draft A","GET_published":""}
+[2026-05-12T02:55:50.070Z] [HARNESS RACE] Overlapping phase: dispatch save B, then publish immediately (publish may run before B commits)
+[2026-05-12T02:55:50.070Z] [HARNESS RACE] POST /draft "draft B" dispatched — in flight until commit delay
+[2026-05-12T02:55:50.071Z] [HARNESS RACE] POST /publish dispatched right after save B (no wait for B)
+[2026-05-12T02:55:50.074Z] [SERVER] POST /draft x-harness-phase=draft-b-inflight
+[2026-05-12T02:55:50.074Z] [SERVER INSTRUMENT] POST /draft {"event":"ENTRY","currentDraft":"draft A","publishedDraft":"","xHarnessPhase":"draft-b-inflight","body":{"content":"draft B"}}
+[2026-05-12T02:55:50.074Z] [SERVER INSTRUMENT] POST /draft {"event":"SCHEDULED","currentDraft":"draft A","publishedDraft":"","xHarnessPhase":"draft-b-inflight","requestTag":"draft-1778554550074-7bya93","payload":{"content":"draft B"},"commitAfterMs":300,"savesInFlight":1,"note":"currentDraft will not update until COMMIT_AFTER fires"}
+[2026-05-12T02:55:50.075Z] [SERVER] POST /publish x-harness-phase=publish-overlap
+[2026-05-12T02:55:50.075Z] [SERVER INSTRUMENT] POST /publish {"event":"ENTRY","currentDraft":"draft A","publishedDraft":"","xHarnessPhase":"publish-overlap","readValue":"draft A","savesInFlight":1,"note":"STALE READ LIKELY: reading currentDraft=\"draft A\" while 1 save(s) in flight"}
+[2026-05-12T02:55:50.075Z] [SERVER INSTRUMENT] POST /publish {"event":"EXIT","currentDraft":"draft A","publishedDraft":"draft A","xHarnessPhase":"publish-overlap","response":{"ok":true,"published":"draft A"}}
+[2026-05-12T02:55:50.375Z] [SERVER INSTRUMENT] POST /draft {"event":"COMMIT_BEFORE","currentDraft":"draft A","publishedDraft":"draft A","xHarnessPhase":"draft-b-inflight","requestTag":"draft-1778554550074-7bya93","payload":{"content":"draft B"},"note":"timeout fired; about to assign currentDraft = payload"}
+[2026-05-12T02:55:50.375Z] [SERVER INSTRUMENT] POST /draft {"event":"COMMIT_AFTER","currentDraft":"draft B","publishedDraft":"draft A","xHarnessPhase":"draft-b-inflight","requestTag":"draft-1778554550074-7bya93","payload":{"content":"draft B"},"savesInFlight":0,"response":{"ok":true,"saved":"draft B"}}
+[2026-05-12T02:55:50.377Z] [HARNESS RESULT] save B + publish both finished in 307ms
+[2026-05-12T02:55:50.377Z] [HARNESS RESULT] ordering note {"explanation":"If overlapMs is roughly SAVE_COMMIT_DELAY_MS, publish likely ran inside save B commit window (race window).","overlapMs":307,"saveCommitDelayMs":"300"}
+[2026-05-12T02:55:50.377Z] [HARNESS RESULT] save B HTTP response {"status":200,"body":{"ok":true,"saved":"draft B"}}
+[2026-05-12T02:55:50.377Z] [HARNESS RESULT] publish HTTP response {"status":200,"body":{"ok":true,"published":"draft A"}}
+[2026-05-12T02:55:50.380Z] [SERVER] GET /current x-harness-phase=state:after overlap (committed draft vs published):current
+[2026-05-12T02:55:50.381Z] [SERVER INSTRUMENT] GET /current {"event":"ENTRY","currentDraft":"draft B","publishedDraft":"draft A","xHarnessPhase":"state:after overlap (committed draft vs published):current","observer":"read currentDraft only"}
+[2026-05-12T02:55:50.381Z] [SERVER INSTRUMENT] GET /current {"event":"EXIT","currentDraft":"draft B","publishedDraft":"draft A","xHarnessPhase":"state:after overlap (committed draft vs published):current","response":{"current":"draft B"}}
+[2026-05-12T02:55:50.381Z] [SERVER] GET /published x-harness-phase=state:after overlap (committed draft vs published):published
+[2026-05-12T02:55:50.381Z] [SERVER INSTRUMENT] GET /published {"event":"ENTRY","currentDraft":"draft B","publishedDraft":"draft A","xHarnessPhase":"state:after overlap (committed draft vs published):published","observer":"read publishedDraft only"}
+[2026-05-12T02:55:50.381Z] [SERVER INSTRUMENT] GET /published {"event":"EXIT","currentDraft":"draft B","publishedDraft":"draft A","xHarnessPhase":"state:after overlap (committed draft vs published):published","response":{"published":"draft A"}}
+[2026-05-12T02:55:50.383Z] [HARNESS STATE] after overlap (committed draft vs published) {"GET_current":"draft B","GET_published":"draft A"}
+[2026-05-12T02:55:50.383Z] [HARNESS OUTCOME] interpretation {"published":"draft A","brokenCodeTypical":"yes (stale draft A published while B was in flight)","looksFixed":"no"}
+[2026-05-12T02:55:50.383Z] [HARNESS SECTION] --- race scenario run 3/5 ---
+[2026-05-12T02:55:50.385Z] [SERVER] POST /reset x-harness-phase=reset
+[2026-05-12T02:55:50.385Z] [SERVER INSTRUMENT] POST /reset {"event":"ENTRY","currentDraft":"draft B","publishedDraft":"draft A","xHarnessPhase":"reset","note":"clearing both stores"}
+[2026-05-12T02:55:50.385Z] [SERVER INSTRUMENT] POST /reset {"event":"EXIT","currentDraft":"","publishedDraft":"","xHarnessPhase":"reset","note":"stores cleared"}
+[2026-05-12T02:55:50.386Z] [HARNESS STEP] POST /reset complete — server state cleared
+[2026-05-12T02:55:50.388Z] [SERVER] GET /current x-harness-phase=state:after reset:current
+[2026-05-12T02:55:50.389Z] [SERVER INSTRUMENT] GET /current {"event":"ENTRY","currentDraft":"","publishedDraft":"","xHarnessPhase":"state:after reset:current","observer":"read currentDraft only"}
+[2026-05-12T02:55:50.389Z] [SERVER INSTRUMENT] GET /current {"event":"EXIT","currentDraft":"","publishedDraft":"","xHarnessPhase":"state:after reset:current","response":{"current":""}}
+[2026-05-12T02:55:50.389Z] [SERVER] GET /published x-harness-phase=state:after reset:published
+[2026-05-12T02:55:50.389Z] [SERVER INSTRUMENT] GET /published {"event":"ENTRY","currentDraft":"","publishedDraft":"","xHarnessPhase":"state:after reset:published","observer":"read publishedDraft only"}
+[2026-05-12T02:55:50.389Z] [SERVER INSTRUMENT] GET /published {"event":"EXIT","currentDraft":"","publishedDraft":"","xHarnessPhase":"state:after reset:published","response":{"published":""}}
+[2026-05-12T02:55:50.391Z] [HARNESS STATE] after reset {"GET_current":"","GET_published":""}
+[2026-05-12T02:55:50.392Z] [SERVER] POST /draft x-harness-phase=draft-a
+[2026-05-12T02:55:50.392Z] [SERVER INSTRUMENT] POST /draft {"event":"ENTRY","currentDraft":"","publishedDraft":"","xHarnessPhase":"draft-a","body":{"content":"draft A"}}
+[2026-05-12T02:55:50.392Z] [SERVER INSTRUMENT] POST /draft {"event":"SCHEDULED","currentDraft":"","publishedDraft":"","xHarnessPhase":"draft-a","requestTag":"draft-1778554550392-3sv65q","payload":{"content":"draft A"},"commitAfterMs":300,"savesInFlight":1,"note":"currentDraft will not update until COMMIT_AFTER fires"}
+[2026-05-12T02:55:50.693Z] [SERVER INSTRUMENT] POST /draft {"event":"COMMIT_BEFORE","currentDraft":"","publishedDraft":"","xHarnessPhase":"draft-a","requestTag":"draft-1778554550392-3sv65q","payload":{"content":"draft A"},"note":"timeout fired; about to assign currentDraft = payload"}
+[2026-05-12T02:55:50.693Z] [SERVER INSTRUMENT] POST /draft {"event":"COMMIT_AFTER","currentDraft":"draft A","publishedDraft":"","xHarnessPhase":"draft-a","requestTag":"draft-1778554550392-3sv65q","payload":{"content":"draft A"},"savesInFlight":0,"response":{"ok":true,"saved":"draft A"}}
+[2026-05-12T02:55:50.695Z] [HARNESS STEP] POST /draft "draft A" awaited — save A fully committed
+[2026-05-12T02:55:50.698Z] [SERVER] GET /current x-harness-phase=state:after draft A:current
+[2026-05-12T02:55:50.699Z] [SERVER INSTRUMENT] GET /current {"event":"ENTRY","currentDraft":"draft A","publishedDraft":"","xHarnessPhase":"state:after draft A:current","observer":"read currentDraft only"}
+[2026-05-12T02:55:50.699Z] [SERVER INSTRUMENT] GET /current {"event":"EXIT","currentDraft":"draft A","publishedDraft":"","xHarnessPhase":"state:after draft A:current","response":{"current":"draft A"}}
+[2026-05-12T02:55:50.700Z] [SERVER] GET /published x-harness-phase=state:after draft A:published
+[2026-05-12T02:55:50.700Z] [SERVER INSTRUMENT] GET /published {"event":"ENTRY","currentDraft":"draft A","publishedDraft":"","xHarnessPhase":"state:after draft A:published","observer":"read publishedDraft only"}
+[2026-05-12T02:55:50.700Z] [SERVER INSTRUMENT] GET /published {"event":"EXIT","currentDraft":"draft A","publishedDraft":"","xHarnessPhase":"state:after draft A:published","response":{"published":""}}
+[2026-05-12T02:55:50.703Z] [HARNESS STATE] after draft A {"GET_current":"draft A","GET_published":""}
+[2026-05-12T02:55:50.703Z] [HARNESS RACE] Overlapping phase: dispatch save B, then publish immediately (publish may run before B commits)
+[2026-05-12T02:55:50.704Z] [HARNESS RACE] POST /draft "draft B" dispatched — in flight until commit delay
+[2026-05-12T02:55:50.704Z] [HARNESS RACE] POST /publish dispatched right after save B (no wait for B)
+[2026-05-12T02:55:50.706Z] [SERVER] POST /draft x-harness-phase=draft-b-inflight
+[2026-05-12T02:55:50.707Z] [SERVER INSTRUMENT] POST /draft {"event":"ENTRY","currentDraft":"draft A","publishedDraft":"","xHarnessPhase":"draft-b-inflight","body":{"content":"draft B"}}
+[2026-05-12T02:55:50.707Z] [SERVER INSTRUMENT] POST /draft {"event":"SCHEDULED","currentDraft":"draft A","publishedDraft":"","xHarnessPhase":"draft-b-inflight","requestTag":"draft-1778554550707-kg1x24","payload":{"content":"draft B"},"commitAfterMs":300,"savesInFlight":1,"note":"currentDraft will not update until COMMIT_AFTER fires"}
+[2026-05-12T02:55:50.707Z] [SERVER] POST /publish x-harness-phase=publish-overlap
+[2026-05-12T02:55:50.707Z] [SERVER INSTRUMENT] POST /publish {"event":"ENTRY","currentDraft":"draft A","publishedDraft":"","xHarnessPhase":"publish-overlap","readValue":"draft A","savesInFlight":1,"note":"STALE READ LIKELY: reading currentDraft=\"draft A\" while 1 save(s) in flight"}
+[2026-05-12T02:55:50.707Z] [SERVER INSTRUMENT] POST /publish {"event":"EXIT","currentDraft":"draft A","publishedDraft":"draft A","xHarnessPhase":"publish-overlap","response":{"ok":true,"published":"draft A"}}
+[2026-05-12T02:55:51.006Z] [SERVER INSTRUMENT] POST /draft {"event":"COMMIT_BEFORE","currentDraft":"draft A","publishedDraft":"draft A","xHarnessPhase":"draft-b-inflight","requestTag":"draft-1778554550707-kg1x24","payload":{"content":"draft B"},"note":"timeout fired; about to assign currentDraft = payload"}
+[2026-05-12T02:55:51.006Z] [SERVER INSTRUMENT] POST /draft {"event":"COMMIT_AFTER","currentDraft":"draft B","publishedDraft":"draft A","xHarnessPhase":"draft-b-inflight","requestTag":"draft-1778554550707-kg1x24","payload":{"content":"draft B"},"savesInFlight":0,"response":{"ok":true,"saved":"draft B"}}
+[2026-05-12T02:55:51.008Z] [HARNESS RESULT] save B + publish both finished in 305ms
+[2026-05-12T02:55:51.008Z] [HARNESS RESULT] ordering note {"explanation":"If overlapMs is roughly SAVE_COMMIT_DELAY_MS, publish likely ran inside save B commit window (race window).","overlapMs":305,"saveCommitDelayMs":"300"}
+[2026-05-12T02:55:51.008Z] [HARNESS RESULT] save B HTTP response {"status":200,"body":{"ok":true,"saved":"draft B"}}
+[2026-05-12T02:55:51.008Z] [HARNESS RESULT] publish HTTP response {"status":200,"body":{"ok":true,"published":"draft A"}}
+[2026-05-12T02:55:51.011Z] [SERVER] GET /current x-harness-phase=state:after overlap (committed draft vs published):current
+[2026-05-12T02:55:51.011Z] [SERVER INSTRUMENT] GET /current {"event":"ENTRY","currentDraft":"draft B","publishedDraft":"draft A","xHarnessPhase":"state:after overlap (committed draft vs published):current","observer":"read currentDraft only"}
+[2026-05-12T02:55:51.011Z] [SERVER INSTRUMENT] GET /current {"event":"EXIT","currentDraft":"draft B","publishedDraft":"draft A","xHarnessPhase":"state:after overlap (committed draft vs published):current","response":{"current":"draft B"}}
+[2026-05-12T02:55:51.012Z] [SERVER] GET /published x-harness-phase=state:after overlap (committed draft vs published):published
+[2026-05-12T02:55:51.012Z] [SERVER INSTRUMENT] GET /published {"event":"ENTRY","currentDraft":"draft B","publishedDraft":"draft A","xHarnessPhase":"state:after overlap (committed draft vs published):published","observer":"read publishedDraft only"}
+[2026-05-12T02:55:51.012Z] [SERVER INSTRUMENT] GET /published {"event":"EXIT","currentDraft":"draft B","publishedDraft":"draft A","xHarnessPhase":"state:after overlap (committed draft vs published):published","response":{"published":"draft A"}}
+[2026-05-12T02:55:51.013Z] [HARNESS STATE] after overlap (committed draft vs published) {"GET_current":"draft B","GET_published":"draft A"}
+[2026-05-12T02:55:51.014Z] [HARNESS OUTCOME] interpretation {"published":"draft A","brokenCodeTypical":"yes (stale draft A published while B was in flight)","looksFixed":"no"}
+[2026-05-12T02:55:51.014Z] [HARNESS SECTION] --- race scenario run 4/5 ---
+[2026-05-12T02:55:51.015Z] [SERVER] POST /reset x-harness-phase=reset
+[2026-05-12T02:55:51.015Z] [SERVER INSTRUMENT] POST /reset {"event":"ENTRY","currentDraft":"draft B","publishedDraft":"draft A","xHarnessPhase":"reset","note":"clearing both stores"}
+[2026-05-12T02:55:51.015Z] [SERVER INSTRUMENT] POST /reset {"event":"EXIT","currentDraft":"","publishedDraft":"","xHarnessPhase":"reset","note":"stores cleared"}
+[2026-05-12T02:55:51.016Z] [HARNESS STEP] POST /reset complete — server state cleared
+[2026-05-12T02:55:51.018Z] [SERVER] GET /current x-harness-phase=state:after reset:current
+[2026-05-12T02:55:51.018Z] [SERVER INSTRUMENT] GET /current {"event":"ENTRY","currentDraft":"","publishedDraft":"","xHarnessPhase":"state:after reset:current","observer":"read currentDraft only"}
+[2026-05-12T02:55:51.019Z] [SERVER INSTRUMENT] GET /current {"event":"EXIT","currentDraft":"","publishedDraft":"","xHarnessPhase":"state:after reset:current","response":{"current":""}}
+[2026-05-12T02:55:51.019Z] [SERVER] GET /published x-harness-phase=state:after reset:published
+[2026-05-12T02:55:51.019Z] [SERVER INSTRUMENT] GET /published {"event":"ENTRY","currentDraft":"","publishedDraft":"","xHarnessPhase":"state:after reset:published","observer":"read publishedDraft only"}
+[2026-05-12T02:55:51.019Z] [SERVER INSTRUMENT] GET /published {"event":"EXIT","currentDraft":"","publishedDraft":"","xHarnessPhase":"state:after reset:published","response":{"published":""}}
+[2026-05-12T02:55:51.020Z] [HARNESS STATE] after reset {"GET_current":"","GET_published":""}
+[2026-05-12T02:55:51.022Z] [SERVER] POST /draft x-harness-phase=draft-a
+[2026-05-12T02:55:51.022Z] [SERVER INSTRUMENT] POST /draft {"event":"ENTRY","currentDraft":"","publishedDraft":"","xHarnessPhase":"draft-a","body":{"content":"draft A"}}
+[2026-05-12T02:55:51.023Z] [SERVER INSTRUMENT] POST /draft {"event":"SCHEDULED","currentDraft":"","publishedDraft":"","xHarnessPhase":"draft-a","requestTag":"draft-1778554551022-jtoieu","payload":{"content":"draft A"},"commitAfterMs":300,"savesInFlight":1,"note":"currentDraft will not update until COMMIT_AFTER fires"}
+[2026-05-12T02:55:51.323Z] [SERVER INSTRUMENT] POST /draft {"event":"COMMIT_BEFORE","currentDraft":"","publishedDraft":"","xHarnessPhase":"draft-a","requestTag":"draft-1778554551022-jtoieu","payload":{"content":"draft A"},"note":"timeout fired; about to assign currentDraft = payload"}
+[2026-05-12T02:55:51.323Z] [SERVER INSTRUMENT] POST /draft {"event":"COMMIT_AFTER","currentDraft":"draft A","publishedDraft":"","xHarnessPhase":"draft-a","requestTag":"draft-1778554551022-jtoieu","payload":{"content":"draft A"},"savesInFlight":0,"response":{"ok":true,"saved":"draft A"}}
+[2026-05-12T02:55:51.324Z] [HARNESS STEP] POST /draft "draft A" awaited — save A fully committed
+[2026-05-12T02:55:51.327Z] [SERVER] GET /current x-harness-phase=state:after draft A:current
+[2026-05-12T02:55:51.327Z] [SERVER INSTRUMENT] GET /current {"event":"ENTRY","currentDraft":"draft A","publishedDraft":"","xHarnessPhase":"state:after draft A:current","observer":"read currentDraft only"}
+[2026-05-12T02:55:51.327Z] [SERVER INSTRUMENT] GET /current {"event":"EXIT","currentDraft":"draft A","publishedDraft":"","xHarnessPhase":"state:after draft A:current","response":{"current":"draft A"}}
+[2026-05-12T02:55:51.328Z] [SERVER] GET /published x-harness-phase=state:after draft A:published
+[2026-05-12T02:55:51.328Z] [SERVER INSTRUMENT] GET /published {"event":"ENTRY","currentDraft":"draft A","publishedDraft":"","xHarnessPhase":"state:after draft A:published","observer":"read publishedDraft only"}
+[2026-05-12T02:55:51.328Z] [SERVER INSTRUMENT] GET /published {"event":"EXIT","currentDraft":"draft A","publishedDraft":"","xHarnessPhase":"state:after draft A:published","response":{"published":""}}
+[2026-05-12T02:55:51.329Z] [HARNESS STATE] after draft A {"GET_current":"draft A","GET_published":""}
+[2026-05-12T02:55:51.329Z] [HARNESS RACE] Overlapping phase: dispatch save B, then publish immediately (publish may run before B commits)
+[2026-05-12T02:55:51.329Z] [HARNESS RACE] POST /draft "draft B" dispatched — in flight until commit delay
+[2026-05-12T02:55:51.329Z] [HARNESS RACE] POST /publish dispatched right after save B (no wait for B)
+[2026-05-12T02:55:51.331Z] [SERVER] POST /draft x-harness-phase=draft-b-inflight
+[2026-05-12T02:55:51.331Z] [SERVER INSTRUMENT] POST /draft {"event":"ENTRY","currentDraft":"draft A","publishedDraft":"","xHarnessPhase":"draft-b-inflight","body":{"content":"draft B"}}
+[2026-05-12T02:55:51.331Z] [SERVER INSTRUMENT] POST /draft {"event":"SCHEDULED","currentDraft":"draft A","publishedDraft":"","xHarnessPhase":"draft-b-inflight","requestTag":"draft-1778554551331-qa933e","payload":{"content":"draft B"},"commitAfterMs":300,"savesInFlight":1,"note":"currentDraft will not update until COMMIT_AFTER fires"}
+[2026-05-12T02:55:51.332Z] [SERVER] POST /publish x-harness-phase=publish-overlap
+[2026-05-12T02:55:51.332Z] [SERVER INSTRUMENT] POST /publish {"event":"ENTRY","currentDraft":"draft A","publishedDraft":"","xHarnessPhase":"publish-overlap","readValue":"draft A","savesInFlight":1,"note":"STALE READ LIKELY: reading currentDraft=\"draft A\" while 1 save(s) in flight"}
+[2026-05-12T02:55:51.332Z] [SERVER INSTRUMENT] POST /publish {"event":"EXIT","currentDraft":"draft A","publishedDraft":"draft A","xHarnessPhase":"publish-overlap","response":{"ok":true,"published":"draft A"}}
+[2026-05-12T02:55:51.631Z] [SERVER INSTRUMENT] POST /draft {"event":"COMMIT_BEFORE","currentDraft":"draft A","publishedDraft":"draft A","xHarnessPhase":"draft-b-inflight","requestTag":"draft-1778554551331-qa933e","payload":{"content":"draft B"},"note":"timeout fired; about to assign currentDraft = payload"}
+[2026-05-12T02:55:51.632Z] [SERVER INSTRUMENT] POST /draft {"event":"COMMIT_AFTER","currentDraft":"draft B","publishedDraft":"draft A","xHarnessPhase":"draft-b-inflight","requestTag":"draft-1778554551331-qa933e","payload":{"content":"draft B"},"savesInFlight":0,"response":{"ok":true,"saved":"draft B"}}
+[2026-05-12T02:55:51.633Z] [HARNESS RESULT] save B + publish both finished in 304ms
+[2026-05-12T02:55:51.633Z] [HARNESS RESULT] ordering note {"explanation":"If overlapMs is roughly SAVE_COMMIT_DELAY_MS, publish likely ran inside save B commit window (race window).","overlapMs":304,"saveCommitDelayMs":"300"}
+[2026-05-12T02:55:51.633Z] [HARNESS RESULT] save B HTTP response {"status":200,"body":{"ok":true,"saved":"draft B"}}
+[2026-05-12T02:55:51.633Z] [HARNESS RESULT] publish HTTP response {"status":200,"body":{"ok":true,"published":"draft A"}}
+[2026-05-12T02:55:51.635Z] [SERVER] GET /current x-harness-phase=state:after overlap (committed draft vs published):current
+[2026-05-12T02:55:51.636Z] [SERVER INSTRUMENT] GET /current {"event":"ENTRY","currentDraft":"draft B","publishedDraft":"draft A","xHarnessPhase":"state:after overlap (committed draft vs published):current","observer":"read currentDraft only"}
+[2026-05-12T02:55:51.636Z] [SERVER INSTRUMENT] GET /current {"event":"EXIT","currentDraft":"draft B","publishedDraft":"draft A","xHarnessPhase":"state:after overlap (committed draft vs published):current","response":{"current":"draft B"}}
+[2026-05-12T02:55:51.636Z] [SERVER] GET /published x-harness-phase=state:after overlap (committed draft vs published):published
+[2026-05-12T02:55:51.636Z] [SERVER INSTRUMENT] GET /published {"event":"ENTRY","currentDraft":"draft B","publishedDraft":"draft A","xHarnessPhase":"state:after overlap (committed draft vs published):published","observer":"read publishedDraft only"}
+[2026-05-12T02:55:51.636Z] [SERVER INSTRUMENT] GET /published {"event":"EXIT","currentDraft":"draft B","publishedDraft":"draft A","xHarnessPhase":"state:after overlap (committed draft vs published):published","response":{"published":"draft A"}}
+[2026-05-12T02:55:51.638Z] [HARNESS STATE] after overlap (committed draft vs published) {"GET_current":"draft B","GET_published":"draft A"}
+[2026-05-12T02:55:51.638Z] [HARNESS OUTCOME] interpretation {"published":"draft A","brokenCodeTypical":"yes (stale draft A published while B was in flight)","looksFixed":"no"}
+[2026-05-12T02:55:51.638Z] [HARNESS SECTION] --- race scenario run 5/5 ---
+[2026-05-12T02:55:51.639Z] [SERVER] POST /reset x-harness-phase=reset
+[2026-05-12T02:55:51.639Z] [SERVER INSTRUMENT] POST /reset {"event":"ENTRY","currentDraft":"draft B","publishedDraft":"draft A","xHarnessPhase":"reset","note":"clearing both stores"}
+[2026-05-12T02:55:51.640Z] [SERVER INSTRUMENT] POST /reset {"event":"EXIT","currentDraft":"","publishedDraft":"","xHarnessPhase":"reset","note":"stores cleared"}
+[2026-05-12T02:55:51.640Z] [HARNESS STEP] POST /reset complete — server state cleared
+[2026-05-12T02:55:51.643Z] [SERVER] GET /current x-harness-phase=state:after reset:current
+[2026-05-12T02:55:51.643Z] [SERVER INSTRUMENT] GET /current {"event":"ENTRY","currentDraft":"","publishedDraft":"","xHarnessPhase":"state:after reset:current","observer":"read currentDraft only"}
+[2026-05-12T02:55:51.643Z] [SERVER INSTRUMENT] GET /current {"event":"EXIT","currentDraft":"","publishedDraft":"","xHarnessPhase":"state:after reset:current","response":{"current":""}}
+[2026-05-12T02:55:51.644Z] [SERVER] GET /published x-harness-phase=state:after reset:published
+[2026-05-12T02:55:51.644Z] [SERVER INSTRUMENT] GET /published {"event":"ENTRY","currentDraft":"","publishedDraft":"","xHarnessPhase":"state:after reset:published","observer":"read publishedDraft only"}
+[2026-05-12T02:55:51.644Z] [SERVER INSTRUMENT] GET /published {"event":"EXIT","currentDraft":"","publishedDraft":"","xHarnessPhase":"state:after reset:published","response":{"published":""}}
+[2026-05-12T02:55:51.645Z] [HARNESS STATE] after reset {"GET_current":"","GET_published":""}
+[2026-05-12T02:55:51.647Z] [SERVER] POST /draft x-harness-phase=draft-a
+[2026-05-12T02:55:51.647Z] [SERVER INSTRUMENT] POST /draft {"event":"ENTRY","currentDraft":"","publishedDraft":"","xHarnessPhase":"draft-a","body":{"content":"draft A"}}
+[2026-05-12T02:55:51.648Z] [SERVER INSTRUMENT] POST /draft {"event":"SCHEDULED","currentDraft":"","publishedDraft":"","xHarnessPhase":"draft-a","requestTag":"draft-1778554551648-g4fbvm","payload":{"content":"draft A"},"commitAfterMs":300,"savesInFlight":1,"note":"currentDraft will not update until COMMIT_AFTER fires"}
+[2026-05-12T02:55:51.948Z] [SERVER INSTRUMENT] POST /draft {"event":"COMMIT_BEFORE","currentDraft":"","publishedDraft":"","xHarnessPhase":"draft-a","requestTag":"draft-1778554551648-g4fbvm","payload":{"content":"draft A"},"note":"timeout fired; about to assign currentDraft = payload"}
+[2026-05-12T02:55:51.948Z] [SERVER INSTRUMENT] POST /draft {"event":"COMMIT_AFTER","currentDraft":"draft A","publishedDraft":"","xHarnessPhase":"draft-a","requestTag":"draft-1778554551648-g4fbvm","payload":{"content":"draft A"},"savesInFlight":0,"response":{"ok":true,"saved":"draft A"}}
+[2026-05-12T02:55:51.950Z] [HARNESS STEP] POST /draft "draft A" awaited — save A fully committed
+[2026-05-12T02:55:51.952Z] [SERVER] GET /current x-harness-phase=state:after draft A:current
+[2026-05-12T02:55:51.952Z] [SERVER INSTRUMENT] GET /current {"event":"ENTRY","currentDraft":"draft A","publishedDraft":"","xHarnessPhase":"state:after draft A:current","observer":"read currentDraft only"}
+[2026-05-12T02:55:51.952Z] [SERVER INSTRUMENT] GET /current {"event":"EXIT","currentDraft":"draft A","publishedDraft":"","xHarnessPhase":"state:after draft A:current","response":{"current":"draft A"}}
+[2026-05-12T02:55:51.953Z] [SERVER] GET /published x-harness-phase=state:after draft A:published
+[2026-05-12T02:55:51.953Z] [SERVER INSTRUMENT] GET /published {"event":"ENTRY","currentDraft":"draft A","publishedDraft":"","xHarnessPhase":"state:after draft A:published","observer":"read publishedDraft only"}
+[2026-05-12T02:55:51.953Z] [SERVER INSTRUMENT] GET /published {"event":"EXIT","currentDraft":"draft A","publishedDraft":"","xHarnessPhase":"state:after draft A:published","response":{"published":""}}
+[2026-05-12T02:55:51.955Z] [HARNESS STATE] after draft A {"GET_current":"draft A","GET_published":""}
+[2026-05-12T02:55:51.955Z] [HARNESS RACE] Overlapping phase: dispatch save B, then publish immediately (publish may run before B commits)
+[2026-05-12T02:55:51.955Z] [HARNESS RACE] POST /draft "draft B" dispatched — in flight until commit delay
+[2026-05-12T02:55:51.955Z] [HARNESS RACE] POST /publish dispatched right after save B (no wait for B)
+[2026-05-12T02:55:51.957Z] [SERVER] POST /draft x-harness-phase=draft-b-inflight
+[2026-05-12T02:55:51.957Z] [SERVER INSTRUMENT] POST /draft {"event":"ENTRY","currentDraft":"draft A","publishedDraft":"","xHarnessPhase":"draft-b-inflight","body":{"content":"draft B"}}
+[2026-05-12T02:55:51.957Z] [SERVER INSTRUMENT] POST /draft {"event":"SCHEDULED","currentDraft":"draft A","publishedDraft":"","xHarnessPhase":"draft-b-inflight","requestTag":"draft-1778554551957-2pjprc","payload":{"content":"draft B"},"commitAfterMs":300,"savesInFlight":1,"note":"currentDraft will not update until COMMIT_AFTER fires"}
+[2026-05-12T02:55:51.958Z] [SERVER] POST /publish x-harness-phase=publish-overlap
+[2026-05-12T02:55:51.958Z] [SERVER INSTRUMENT] POST /publish {"event":"ENTRY","currentDraft":"draft A","publishedDraft":"","xHarnessPhase":"publish-overlap","readValue":"draft A","savesInFlight":1,"note":"STALE READ LIKELY: reading currentDraft=\"draft A\" while 1 save(s) in flight"}
+[2026-05-12T02:55:51.958Z] [SERVER INSTRUMENT] POST /publish {"event":"EXIT","currentDraft":"draft A","publishedDraft":"draft A","xHarnessPhase":"publish-overlap","response":{"ok":true,"published":"draft A"}}
+[2026-05-12T02:55:52.257Z] [SERVER INSTRUMENT] POST /draft {"event":"COMMIT_BEFORE","currentDraft":"draft A","publishedDraft":"draft A","xHarnessPhase":"draft-b-inflight","requestTag":"draft-1778554551957-2pjprc","payload":{"content":"draft B"},"note":"timeout fired; about to assign currentDraft = payload"}
+[2026-05-12T02:55:52.257Z] [SERVER INSTRUMENT] POST /draft {"event":"COMMIT_AFTER","currentDraft":"draft B","publishedDraft":"draft A","xHarnessPhase":"draft-b-inflight","requestTag":"draft-1778554551957-2pjprc","payload":{"content":"draft B"},"savesInFlight":0,"response":{"ok":true,"saved":"draft B"}}
+[2026-05-12T02:55:52.258Z] [HARNESS RESULT] save B + publish both finished in 303ms
+[2026-05-12T02:55:52.258Z] [HARNESS RESULT] ordering note {"explanation":"If overlapMs is roughly SAVE_COMMIT_DELAY_MS, publish likely ran inside save B commit window (race window).","overlapMs":303,"saveCommitDelayMs":"300"}
+[2026-05-12T02:55:52.258Z] [HARNESS RESULT] save B HTTP response {"status":200,"body":{"ok":true,"saved":"draft B"}}
+[2026-05-12T02:55:52.258Z] [HARNESS RESULT] publish HTTP response {"status":200,"body":{"ok":true,"published":"draft A"}}
+[2026-05-12T02:55:52.261Z] [SERVER] GET /current x-harness-phase=state:after overlap (committed draft vs published):current
+[2026-05-12T02:55:52.261Z] [SERVER INSTRUMENT] GET /current {"event":"ENTRY","currentDraft":"draft B","publishedDraft":"draft A","xHarnessPhase":"state:after overlap (committed draft vs published):current","observer":"read currentDraft only"}
+[2026-05-12T02:55:52.261Z] [SERVER INSTRUMENT] GET /current {"event":"EXIT","currentDraft":"draft B","publishedDraft":"draft A","xHarnessPhase":"state:after overlap (committed draft vs published):current","response":{"current":"draft B"}}
+[2026-05-12T02:55:52.261Z] [SERVER] GET /published x-harness-phase=state:after overlap (committed draft vs published):published
+[2026-05-12T02:55:52.262Z] [SERVER INSTRUMENT] GET /published {"event":"ENTRY","currentDraft":"draft B","publishedDraft":"draft A","xHarnessPhase":"state:after overlap (committed draft vs published):published","observer":"read publishedDraft only"}
+[2026-05-12T02:55:52.262Z] [SERVER INSTRUMENT] GET /published {"event":"EXIT","currentDraft":"draft B","publishedDraft":"draft A","xHarnessPhase":"state:after overlap (committed draft vs published):published","response":{"published":"draft A"}}
+[2026-05-12T02:55:52.263Z] [HARNESS STATE] after overlap (committed draft vs published) {"GET_current":"draft B","GET_published":"draft A"}
+[2026-05-12T02:55:52.263Z] [HARNESS OUTCOME] interpretation {"published":"draft A","brokenCodeTypical":"yes (stale draft A published while B was in flight)","looksFixed":"no"}
+[2026-05-12T02:55:52.263Z] [HARNESS SUMMARY] determinism check {"runs":5,"publishedEachRun":["draft A","draft A","draft A","draft A","draft A"],"uniqueOutcomes":["draft A"],"allIdentical":true}
+[2026-05-12T02:55:52.264Z] [HARNESS SUMMARY] All 5 runs agreed on published="draft A" (deterministic pattern)
+[2026-05-12T02:55:52.264Z] [HARNESS EXPECT] On broken code: each run typically shows published "draft A" (stale) because /publish read currentDraft before B committed
+[2026-05-12T02:55:52.264Z] [HARNESS EXPECT] After a correct fix: each run should show published "draft B"
+[2026-05-12T02:55:52.264Z] [HARNESS SECTION] === no-race control (save fully completes before publish) ===
+[2026-05-12T02:55:52.265Z] [SERVER] POST /reset x-harness-phase=control-reset
+[2026-05-12T02:55:52.266Z] [SERVER INSTRUMENT] POST /reset {"event":"ENTRY","currentDraft":"draft B","publishedDraft":"draft A","xHarnessPhase":"control-reset","note":"clearing both stores"}
+[2026-05-12T02:55:52.266Z] [SERVER INSTRUMENT] POST /reset {"event":"EXIT","currentDraft":"","publishedDraft":"","xHarnessPhase":"control-reset","note":"stores cleared"}
+[2026-05-12T02:55:52.267Z] [HARNESS STEP] POST /reset (control)
+[2026-05-12T02:55:52.268Z] [SERVER] POST /draft x-harness-phase=control-draft-only
+[2026-05-12T02:55:52.268Z] [SERVER INSTRUMENT] POST /draft {"event":"ENTRY","currentDraft":"","publishedDraft":"","xHarnessPhase":"control-draft-only","body":{"content":"committed draft"}}
+[2026-05-12T02:55:52.268Z] [SERVER INSTRUMENT] POST /draft {"event":"SCHEDULED","currentDraft":"","publishedDraft":"","xHarnessPhase":"control-draft-only","requestTag":"draft-1778554552268-ywkoov","payload":{"content":"committed draft"},"commitAfterMs":300,"savesInFlight":1,"note":"currentDraft will not update until COMMIT_AFTER fires"}
+[2026-05-12T02:55:52.569Z] [SERVER INSTRUMENT] POST /draft {"event":"COMMIT_BEFORE","currentDraft":"","publishedDraft":"","xHarnessPhase":"control-draft-only","requestTag":"draft-1778554552268-ywkoov","payload":{"content":"committed draft"},"note":"timeout fired; about to assign currentDraft = payload"}
+[2026-05-12T02:55:52.569Z] [SERVER INSTRUMENT] POST /draft {"event":"COMMIT_AFTER","currentDraft":"committed draft","publishedDraft":"","xHarnessPhase":"control-draft-only","requestTag":"draft-1778554552268-ywkoov","payload":{"content":"committed draft"},"savesInFlight":0,"response":{"ok":true,"saved":"committed draft"}}
+[2026-05-12T02:55:52.570Z] [HARNESS STEP] POST /draft awaited — single save, no overlap
+[2026-05-12T02:55:52.572Z] [SERVER] POST /publish x-harness-phase=control-publish-after-save
+[2026-05-12T02:55:52.572Z] [SERVER INSTRUMENT] POST /publish {"event":"ENTRY","currentDraft":"committed draft","publishedDraft":"","xHarnessPhase":"control-publish-after-save","readValue":"committed draft","savesInFlight":0,"note":"no saves in flight; read is consistent"}
+[2026-05-12T02:55:52.572Z] [SERVER INSTRUMENT] POST /publish {"event":"EXIT","currentDraft":"committed draft","publishedDraft":"committed draft","xHarnessPhase":"control-publish-after-save","response":{"ok":true,"published":"committed draft"}}
+[2026-05-12T02:55:52.573Z] [HARNESS RESULT] publish HTTP response (control) {"status":200,"body":{"ok":true,"published":"committed draft"}}
+[2026-05-12T02:55:52.575Z] [SERVER] GET /current x-harness-phase=state:after control publish:current
+[2026-05-12T02:55:52.575Z] [SERVER INSTRUMENT] GET /current {"event":"ENTRY","currentDraft":"committed draft","publishedDraft":"committed draft","xHarnessPhase":"state:after control publish:current","observer":"read currentDraft only"}
+[2026-05-12T02:55:52.576Z] [SERVER INSTRUMENT] GET /current {"event":"EXIT","currentDraft":"committed draft","publishedDraft":"committed draft","xHarnessPhase":"state:after control publish:current","response":{"current":"committed draft"}}
+[2026-05-12T02:55:52.576Z] [SERVER] GET /published x-harness-phase=state:after control publish:published
+[2026-05-12T02:55:52.576Z] [SERVER INSTRUMENT] GET /published {"event":"ENTRY","currentDraft":"committed draft","publishedDraft":"committed draft","xHarnessPhase":"state:after control publish:published","observer":"read publishedDraft only"}
+[2026-05-12T02:55:52.576Z] [SERVER INSTRUMENT] GET /published {"event":"EXIT","currentDraft":"committed draft","publishedDraft":"committed draft","xHarnessPhase":"state:after control publish:published","response":{"published":"committed draft"}}
+[2026-05-12T02:55:52.578Z] [HARNESS STATE] after control publish {"GET_current":"committed draft","GET_published":"committed draft"}
+[2026-05-12T02:55:52.578Z] [HARNESS OUTCOME] control path {"ok":true,"note":"Even broken /publish logic reads correct currentDraft here because no save is in flight"}
+[2026-05-12T02:55:52.578Z] [HARNESS BANNER] === harness complete ===
