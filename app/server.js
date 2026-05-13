@@ -1,7 +1,9 @@
 // Save-and-Publish Draft Editor
 //
-// This app has a known race condition between /draft and /publish.
-// See README.md for the bug description and what you're being asked to do.
+// /draft, /publish, and /reset share in-memory state. A Promise queue serializes mutations
+// so publish cannot read stale drafts (see README.md). Tradeoff: one global queue per
+// process—fine for this exercise; a large product would usually scope work per document
+// or use a database transaction instead of one process-wide line.
 //
 // Code-level instrumentation (assignment Step 1):
 //   Set DEBUG_INSTRUMENTATION=1 to log entry/exit, payloads, and draft/published
@@ -24,7 +26,8 @@ app.use(express.static(path.join(__dirname, 'static')));
 // is fine — the bug is in the timing, not the storage.
 let currentDraft = '';
 let publishedDraft = '';
-let savesInFlight = 0;
+/** /draft handlers accepted but not yet committed (queued behind others + simulated delay). */
+let pendingSaveCount = 0;
 let operationQueue = Promise.resolve();
 
 // SAVE_COMMIT_DELAY_MS controls how long a /draft request takes to commit.
@@ -69,7 +72,7 @@ function logHarnessPhase(req) {
 }
 
 function stateSnapshot() {
-  return { currentDraft, publishedDraft, savesInFlight };
+  return { currentDraft, publishedDraft, pendingSaveCount };
 }
 
 /**
@@ -115,12 +118,12 @@ app.post('/draft', async (req, res) => {
   }
 
   const requestTag = `draft-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
-  savesInFlight += 1;
+  pendingSaveCount += 1;
   instrument('QUEUED', ctx, {
     requestTag,
     payload: { content },
     commitAfterMs: SAVE_COMMIT_DELAY_MS,
-    savesInFlight,
+    pendingSaveCount,
     note: 'save operation queued; publish requests behind it will wait before reading currentDraft',
   });
 
@@ -129,7 +132,7 @@ app.post('/draft', async (req, res) => {
       requestTag,
       payload: { content },
       commitAfterMs: SAVE_COMMIT_DELAY_MS,
-      savesInFlight,
+      pendingSaveCount,
       note: 'queue turn started; currentDraft will update after simulated commit delay',
     });
 
@@ -142,11 +145,11 @@ app.post('/draft', async (req, res) => {
       note: 'delay finished; about to assign currentDraft = payload',
     });
     currentDraft = content;
-    savesInFlight -= 1;
+    pendingSaveCount -= 1;
     instrument('COMMIT_AFTER', ctx, {
       requestTag,
       payload: { content },
-      savesInFlight,
+      pendingSaveCount,
       response: { ok: true, saved: content },
     });
   });
@@ -156,17 +159,17 @@ app.post('/draft', async (req, res) => {
 
 // POST /publish — mark the most recent saved draft as live.
 //
-// THE BUG: this reads currentDraft *immediately*. If a /draft request is
-// in flight (its timeout hasn't fired), publishedDraft will be set to the
-// older saved value, not the in-flight one.
+// Publish joins the same queue as /draft so it reads currentDraft only after earlier
+// saves have committed (simulated delay included). Without that ordering, publish could
+// read stale state while a save was still in flight.
 app.post('/publish', async (req, res) => {
   logHarnessPhase(req);
   const ctx = routeCtx(req);
 
   instrument('QUEUED', ctx, {
-    savesInFlight,
-    note: savesInFlight > 0
-      ? `publish queued behind ${savesInFlight} pending save(s) before reading currentDraft`
+    pendingSaveCount,
+    note: pendingSaveCount > 0
+      ? `publish queued behind ${pendingSaveCount} pending save(s) before reading currentDraft`
       : 'publish queued with no pending saves',
   });
 
@@ -174,9 +177,9 @@ app.post('/publish', async (req, res) => {
     const readValue = currentDraft;
     instrument('ENTRY', ctx, {
       readValue,
-      savesInFlight,
-      note: savesInFlight > 0
-        ? `still has ${savesInFlight} pending save(s) at publish turn`
+      pendingSaveCount,
+      note: pendingSaveCount > 0
+        ? `still has ${pendingSaveCount} pending save(s) at publish turn`
         : `safe read: currentDraft="${readValue}" after earlier save operations completed`,
     });
 
@@ -222,8 +225,9 @@ app.post('/reset', async (req, res) => {
     instrument('ENTRY', ctx, { note: 'clearing both stores' });
     currentDraft = '';
     publishedDraft = '';
-    savesInFlight = 0;
-    instrument('EXIT', ctx, { savesInFlight, note: 'stores cleared' });
+    // Do not reset pendingSaveCount here: other /draft requests may still be queued and
+    // will decrement it when they commit; forcing zero could desync the counter.
+    instrument('EXIT', ctx, { pendingSaveCount, note: 'stores cleared' });
   });
   res.json({ ok: true });
 });
