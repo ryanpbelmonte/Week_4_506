@@ -377,20 +377,20 @@ Here’s what to commit, split by **what you’re trying to record**.
 
 **Stage and commit:**
 
-- **`app/server.js`** — this is where the operation-queue / serialization fix lives.
+- `**app/server.js`** — this is where the operation-queue / serialization fix lives.
 
 **Do not** mix into that same commit (unless you *intentionally* want one big blob):
 
-- **`trace.txt`** — that file is your **Step 2 "broken code" evidence**. Keep it as its **own** commit (or leave it as-is if already committed). The fix commit should not rewrite that story.
-- **`harness/run-race-scenario.js`**, **`package.json`** — should already be on the branch from Step 1; only stage them if you **changed** them again.
-- **`.specstory/`**, **`.cursorindexingignore`** — don’t commit for the assignment.
-- **`package-lock.json`** — optional; if you want it in the repo, use a **separate** commit ("add lockfile"), not bundled with the fix unless your course says otherwise.
+- `**trace.txt`** — that file is your **Step 2 "broken code" evidence**. Keep it as its **own** commit (or leave it as-is if already committed). The fix commit should not rewrite that story.
+- `**harness/run-race-scenario.js`**, `**package.json**` — should already be on the branch from Step 1; only stage them if you **changed** them again.
+- `**.specstory/`**, `**.cursorindexingignore**` — don’t commit for the assignment.
+- `**package-lock.json**` — optional; if you want it in the repo, use a **separate** commit ("add lockfile"), not bundled with the fix unless your course says otherwise.
 
 ## If you still need the **Step 2 trace** commit
 
 **Stage and commit:**
 
-- **`trace.txt`** only, message like "Add trace from harness against instrumented broken code".
+- `**trace.txt`** only, message like "Add trace from harness against instrumented broken code".
 
 ## How to confirm on your machine
 
@@ -400,7 +400,7 @@ Run:
 git status
 ```
 
-For a **clean Step 3 fix commit**, you should see **`modified: app/server.js`** (and ideally nothing else staged). If something else appears under "Changes not staged", either leave it out of this commit or explain why it belongs.
+For a **clean Step 3 fix commit**, you should see `**modified: app/server.js`** (and ideally nothing else staged). If something else appears under "Changes not staged", either leave it out of this commit or explain why it belongs.
 
 ---
 
@@ -414,20 +414,19 @@ Nothing is wrong with that commit from a Git or assignment standpoint.
 
 **What looks good**
 
-- Commit landed on **`fix/race-condition`** as **`5eb0b8a`**.
-- **`1 file changed`** — that matches committing **only** `app/server.js` for the Step 3 fix (no accidental extra files).
-- **`69 insertions, 29 deletions`** — reasonable size for the queue + async handler changes.
+- Commit landed on `**fix/race-condition`** as `**5eb0b8a**`.
+- `**1 file changed**` — that matches committing **only** `app/server.js` for the Step 3 fix (no accidental extra files).
+- `**69 insertions, 29 deletions`** — reasonable size for the queue + async handler changes.
 
 **Minor notes (optional, not errors)**
 
 1. **Committer identity** — Git says it used `Ubuntu <ubuntu@ip-...>` because name/email aren’t set. That doesn’t break anything; if you want commits under your name on GitHub, set `git config user.name` and `user.email` (and optionally `git commit --amend --reset-author` on this commit if you care).
-
 2. **Commit message** — `"Step 3 Fix - app/server.js"` is fine. A slightly clearer message helps future you and TAs (e.g. "Serialize draft/publish via queue to fix save/publish race"), but the brief doesn’t require a specific format.
 
 **Checklist reminder**
 
-- If **`trace.txt`** is still uncommitted, do a **separate** Step 2 commit for it (don’t rely on this commit for that).
-- Next: **`ai-conversation-fix.md`**, Step 4 **review**, **`REFLECTION.md`**, **push + PR + CI**.
+- If `**trace.txt`** is still uncommitted, do a **separate** Step 2 commit for it (don’t rely on this commit for that).
+- Next: `**ai-conversation-fix.md`**, Step 4 **review**, `**REFLECTION.md`**, **push + PR + CI**.
 
 So: **no issues** with what you showed.
 
@@ -477,3 +476,4 @@ Fix commit:
 ```text
 5eb0b8a Step 3 Fix - app/server.js
 ```
+
